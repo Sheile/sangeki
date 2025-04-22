@@ -24,6 +24,7 @@
   if (localStorage.getItem(KEY_PREFIX + 'music1')) names.push(localStorage.getItem(KEY_PREFIX + 'music1'))
   if (localStorage.getItem(KEY_PREFIX + 'music2')) names.push(localStorage.getItem(KEY_PREFIX + 'music2'))
   if (localStorage.getItem(KEY_PREFIX + 'music3')) names.push(localStorage.getItem(KEY_PREFIX + 'music3'))
+  if (localStorage.getItem(KEY_PREFIX + 'music4')) names.push(localStorage.getItem(KEY_PREFIX + 'music4'))
   const uniqueNames = Array.from(new Set(names))
 
   await initialize()
@@ -157,7 +158,7 @@
     const contentNode = document.createElement('div')
     contentNode.style.display = 'flex'
     contentNode.style.width = '100%'
-    contentNode.style.minHeight = '150px'
+    contentNode.style.minHeight = '180px'
     contentNode.style.padding = '5px'
     contentNode.style.flexDirection = 'row'
 
@@ -171,6 +172,7 @@
     configureNode.appendChild(createSelectMusicNode(1, names))
     configureNode.appendChild(createSelectMusicNode(2, names))
     configureNode.appendChild(createSelectMusicNode(3, names))
+    configureNode.appendChild(createSelectMusicNode(4, names))
 
     const createdByNode = document.createElement('div')
     createdByNode.style.position = 'absolute'
@@ -218,6 +220,15 @@
     selectNode.style.marginBottom = '4px'
     selectNode.style.padding = '3px 8px'
     selectNode.style.width = '200px'
+
+    //  4曲目の欄は省略可能
+    if (index === 4) {
+      const optionNode = document.createElement('option')
+      optionNode.textContent = '----'
+      optionNode.value = ''
+      selectNode.appendChild(optionNode)
+    }
+
     names.forEach(name => {
       const optionNode = document.createElement('option')
       optionNode.textContent = name
@@ -294,7 +305,8 @@
 
       const wrapperNode = document.createElement('div')
       let currentNode = result.lastNode.previousSibling.previousSibling
-      for (let i = 0; i < 15; i++) {
+      const captureSize = result.count === 3 ? 15 : 22
+      for (let i = 0; i < captureSize; i++) {
         wrapperNode.appendChild(currentNode.cloneNode(true))
         currentNode = currentNode.nextSibling
       }
@@ -355,23 +367,24 @@
   }
 
   function refresh() {
-    const targetNames = [...Array(3)].map((_, n) => {
+    const targetNames = [...Array(4)].map((_, n) => {
       const node = document.getElementById(KEY_PREFIX + 'music' + (n + 1))
       localStorage.setItem(KEY_PREFIX + 'music' + (n + 1), node.value)
       return node.value
-    }).sort()
+    }).filter(name => name).sort()
 
     const results = []
-    for (let i = 0; i < histories.length - 2; i++) {
-      const names = [histories[i].name, histories[i + 1].name, histories[i + 2].name].sort()
+    for (let i = 0; i < histories.length - (targetNames.length - 1); i++) {
+      const names = [...Array(targetNames.length).keys()].map(n => histories[i + n].name).sort()
       if (names.equals(targetNames)) {
-        const score = histories[i].score + histories[i + 1].score + histories[i + 2].score
+        const score = [...Array(targetNames.length).keys()].map(n => histories[i + n].score).reduce((sum, n) => sum + n, 0)
         const result = {
+          count: targetNames.length,
           startedAt: histories[i].timestamp,
-          finishedAt: histories[i + 2].timestamp,
+          finishedAt: histories[i + (targetNames.length - 1)].timestamp,
           score: score,
-          average: parseInt(score / 3),
-          lastNode: histories[i + 2].node
+          average: parseInt(score / targetNames.length),
+          lastNode: histories[i + (targetNames.length - 1)].node
         }
         results.push(result)
       }
