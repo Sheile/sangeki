@@ -288,6 +288,9 @@
     captureNode.style.textAlign = 'center'
     captureNode.style.color = '#999'
     captureNode.style.borderRadius = '50%'
+    if (navigator.userAgent.includes('iPhone')) {
+      captureNode.style.display = 'none'
+    }
     captureNode.textContent = 'content_copy'
     captureNode.addEventListener('mouseenter', () => {
       captureNode.style.backgroundColor = '#eee'
@@ -332,7 +335,13 @@
     resultNode.appendChild(contentNode)
     resultNode.appendChild(captureNode)
 
-    resultNode.addEventListener('click', () => {
+    resultNode.addEventListener('click', async () => {
+      //  iPhone SafariではClipboardの書き込み前に非同期処理が行えないため、事前に画像キャプチャ
+      if (navigator.userAgent.includes('iPhone')) {
+        await capture(result)
+        captureNode.style.display = 'block'
+      }
+
       document.getElementById(KEY_PREFIX + 'results').querySelectorAll('li').forEach(node => {
         node.style.backgroundColor = '#fff'
       })
@@ -383,13 +392,6 @@
       }
     }
     results.sort((a, b) => b.score - a.score)
-
-    //  iPhone SafariではClipboardの書き込み前に非同期処理が行えないため、事前に画像キャプチャ
-    if (navigator.userAgent.includes('iPhone')) {
-      for (const result of results) {
-        await capture(result)
-      }
-    }
 
     const resultsNode = document.getElementById(KEY_PREFIX + 'results')
     resultsNode.replaceChildren(...results.map(createResultNode))
