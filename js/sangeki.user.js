@@ -30,7 +30,7 @@
   await initialize()
   createButtonNodes()
   createDialogNodes(uniqueNames.sort())
-  refresh()
+  await refresh()
 
   async function initialize() {
     Array.prototype.equals = function (opponent) {
@@ -235,8 +235,8 @@
       if (name === currentName) { optionNode.selected = true }
       selectNode.appendChild(optionNode)
     })
-    selectNode.addEventListener('change', () => {
-      refresh()
+    selectNode.addEventListener('change', async () => {
+      await refresh()
     })
     wrapperNode.appendChild(labelNode)
     wrapperNode.appendChild(selectNode)
@@ -303,34 +303,27 @@
         captureNode.style.top = '6px'
       }, 500)
 
-      const wrapperNode = document.createElement('div')
-      let currentNode = result.lastNode.previousSibling.previousSibling
-      const captureSize = result.count === 3 ? 15 : 22
-      for (let i = 0; i < captureSize; i++) {
-        wrapperNode.appendChild(currentNode.cloneNode(true))
-        currentNode = currentNode.nextSibling
-      }
-      result.lastNode.parentNode.appendChild(wrapperNode)
-      const canvas = await html2canvas(wrapperNode, { })
-      wrapperNode.remove()
-      canvas.toBlob(async (blob) => {
-        try {
-          const data = [new ClipboardItem({ 'image/png': blob })]
-          await navigator.clipboard.write(data)
-        } catch(error) {
-          const downloadNode = document.createElement('a')
-          downloadNode.download = result.score + '.png'
-          downloadNode.href = window.URL.createObjectURL(blob)
-          downloadNode.click()
-        } finally {
-          captureNode.textContent = 'done'
-          captureNode.style.color = '#5ccc00'
-          setTimeout(() => {
-            captureNode.textContent = 'content_copy'
-            captureNode.style.color = '#999'
-          }, 1000)
+      try {
+        //  iPhone以外では必要に応じて画面キャプチャ
+        if (!result.blob) {
+          await capture(result)
         }
-      })
+        const data = [new ClipboardItem({ 'image/png': result.blob })]
+        await navigator.clipboard.write(data)
+      } catch(error) {
+        console.log(error)
+        const downloadNode = document.createElement('a')
+        downloadNode.download = result.score + '.png'
+        downloadNode.href = window.URL.createObjectURL(result.blob)
+        downloadNode.click()
+      } finally {
+        captureNode.textContent = 'done'
+        captureNode.style.color = '#5ccc00'
+        setTimeout(() => {
+          captureNode.textContent = 'content_copy'
+          captureNode.style.color = '#999'
+        }, 1000)
+      }
     })
 
     contentNode.appendChild(scoreNode)
@@ -366,7 +359,7 @@
     })
   }
 
-  function refresh() {
+  async function refresh() {
     const targetNames = [...Array(4)].map((_, n) => {
       const node = document.getElementById(KEY_PREFIX + 'music' + (n + 1))
       localStorage.setItem(KEY_PREFIX + 'music' + (n + 1), node.value)
@@ -391,7 +384,33 @@
     }
     results.sort((a, b) => b.score - a.score)
 
+    //  iPhone SafariではClipboardの書き込み前に非同期処理が行えないため、事前に画像キャプチャ
+    if (navigator.userAgent.includes('iPhone')) {
+      for (const result of results) {
+        await capture(result)
+      }
+    }
+
     const resultsNode = document.getElementById(KEY_PREFIX + 'results')
     resultsNode.replaceChildren(...results.map(createResultNode))
+  }
+
+  async function capture(result) {
+    const wrapperNode = document.createElement('div')
+    let currentNode = result.lastNode.previousSibling.previousSibling
+    const captureSize = result.count === 3 ? 15 : 22
+    for (let i = 0; i < captureSize; i++) {
+      wrapperNode.appendChild(currentNode.cloneNode(true))
+      currentNode = currentNode.nextSibling
+    }
+    result.lastNode.parentNode.appendChild(wrapperNode)
+    const canvas = await html2canvas(wrapperNode, { })
+    wrapperNode.remove()
+    await new Promise(resolve => {
+      canvas.toBlob(async (blob) => {
+        result.blob = blob
+        resolve()
+      })
+    })
   }
 })();
