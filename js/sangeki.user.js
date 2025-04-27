@@ -193,11 +193,15 @@
 
     const resultsNode = document.createElement('ul')
     resultsNode.id = KEY_PREFIX + 'results'
-    resultsNode.style.flex = '1 1 auto'
     resultsNode.style.marginLeft = '10px'
 
+    const resultsWrapperNode = document.createElement('div')
+    resultsWrapperNode.id = KEY_PREFIX + 'resultsWrapper'
+    resultsWrapperNode.style.flex = '1 1 auto'
+    resultsWrapperNode.appendChild(resultsNode)
+
     contentNode.appendChild(configureNode)
-    contentNode.appendChild(resultsNode)
+    contentNode.appendChild(resultsWrapperNode)
 
     dialogNode.appendChild(headerNode)
     dialogNode.appendChild(contentNode)
@@ -395,6 +399,37 @@
 
     const resultsNode = document.getElementById(KEY_PREFIX + 'results')
     resultsNode.replaceChildren(...results.map(createResultNode))
+
+    if (results.length > 5) {
+      Array.from(resultsNode.children).slice(5).forEach(node => node.style.display = 'none')
+
+      const showAllNode = document.createElement('div')
+      showAllNode.style.textAlign = 'center'
+      showAllNode.style.cursor = 'pointer'
+      showAllNode.style.color = '#999'
+      showAllNode.textContent = 'すべて表示'
+
+      const showUpTo5Node = document.createElement('div')
+      showUpTo5Node.style.textAlign = 'center'
+      showUpTo5Node.style.cursor = 'pointer'
+      showUpTo5Node.style.display = 'none'
+      showUpTo5Node.style.color = '#999'
+      showUpTo5Node.textContent = '上位5件を表示'
+
+      showAllNode.addEventListener('click', () => {
+        Array.from(resultsNode.children).slice(5).forEach(node => node.style.display = 'flex')
+        showAllNode.style.display = 'none'
+        showUpTo5Node.style.display = 'block'
+      })
+      showUpTo5Node.addEventListener('click', () => {
+        Array.from(resultsNode.children).slice(5).forEach(node => node.style.display = 'none')
+        showAllNode.style.display = 'block'
+        showUpTo5Node.style.display = 'none'
+      })
+      const resultsWrapperNode = document.getElementById(KEY_PREFIX + 'resultsWrapper')
+      resultsWrapperNode.appendChild(showAllNode)
+      resultsWrapperNode.appendChild(showUpTo5Node)
+    }
   }
 
   async function capture(result) {
