@@ -337,7 +337,7 @@
 
     resultNode.addEventListener('click', async () => {
       //  iPhone SafariではClipboardの書き込み前に非同期処理が行えないため、事前に画像キャプチャ
-      if (navigator.userAgent.includes('iPhone')) {
+      if (navigator.userAgent.includes('iPhone') && !result.blob) {
         await capture(result)
         captureNode.style.display = 'block'
       }
